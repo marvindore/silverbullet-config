@@ -1,4 +1,6 @@
 # Same file for every host. Only .env differs.
+# SilverBullet 3.x: the data root (/data) holds spaces.json, users.json and server.json.
+# The notes live in a separate folder (/notes) that spaces.json points to.
 services:
   silverbullet-init:
     image: alpine/git:latest
@@ -6,28 +8,35 @@ services:
     command:
       - |
         set -e
-        rm -rf /tmp/cfg
-        git clone --depth 1 "$$CONFIG_REPO_URL" /tmp/cfg
-        mkdir -p /data/Library/Local
-        cp -r /tmp/cfg/Library/Local/. /data/Library/Local/
+        if [ -d /cfg-src/deploy ]; then
+          SRC=/cfg-src
+        else
+          rm -rf /tmp/cfg
+          git clone --depth 1 "$$CONFIG_REPO_URL" /tmp/cfg
+          SRC=/tmp/cfg
+        fi
+        SB_CFG_SRC=$$SRC sh $$SRC/deploy/init.sh
     environment:
       CONFIG_REPO_URL: ${CONFIG_REPO_URL:-https://github.com/marvindore/silverbullet-config.git}
+      SB_LOCAL_MODE: ${SB_LOCAL_MODE:-}
     volumes:
-      - ${SPACE_PATH:-silverbullet-space}:/data
+      - ${DATA_PATH:-silverbullet-data}:/data
+      - ${SPACE_PATH:-silverbullet-space}:/notes
 
   silverbullet:
-    image: ghcr.io/silverbulletmd/silverbullet:latest
+    image: ghcr.io/silverbulletmd/silverbullet:${SB_VERSION:-3.0.1}
     restart: unless-stopped
     depends_on:
       silverbullet-init:
         condition: service_completed_successfully
     ports:
       - "${BIND:-127.0.0.1:3010}:3000"
-    environment:
-      # Pass-through: set only when defined, so an unset SB_USER means no login.
-      - SB_USER
     volumes:
-      - ${SPACE_PATH:-silverbullet-space}:/data
+      - ${DATA_PATH:-silverbullet-data}:/data
+      - ${SPACE_PATH:-silverbullet-space}:/notes
+      # Public study notes, shown as the Study/ folder of the space.
+      - ${STUDY_PATH:?set STUDY_PATH to the study repo clone}:/notes/Study
 
 volumes:
+  silverbullet-data:
   silverbullet-space:

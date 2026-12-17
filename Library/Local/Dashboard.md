@@ -1,21 +1,24 @@
 ---
-tags: meta
+description: Starting page. Generic only: add private sections in your own pages.
 ---
-
 # Dashboard
+
+${widgets.commandButton("Graph: Explore")} ${widgets.commandButton("Space: Search")} ${widgets.commandButton("Navigate: Tree")}
 
 ## Recent Notes
 
 ${query[[
-  from index.tag "page"
-  order by lastModified desc
+  from p = index.contentPages()
+  order by p.lastModified desc
+  select {note = markdown.link(p.name), modified = p.lastModified}
   limit 10
 ]]}
 
-## Tasks
+## Open Tasks
 
 ${query[[
-  from index.tag "task"
-  where not done
+  from t = index.tag "task"
+  where not t.done and t.page:find("^Library/") == nil
+  select {task = t.name, page = markdown.link(t.page)}
   limit 20
 ]]}

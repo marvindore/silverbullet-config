@@ -1,0 +1,6 @@
+# Local testing: use the working tree instead of cloning GitHub.
+# Use: CFG_SRC=$PWD/.. docker compose -p sb-dev -f docker-compose.yml -f docker-compose.dev.yml up -d
+services:
+  silverbullet-init:
+    volumes:
+      - ${CFG_SRC:?set CFG_SRC to the silverbullet-config working tree}:/cfg-src:ro
